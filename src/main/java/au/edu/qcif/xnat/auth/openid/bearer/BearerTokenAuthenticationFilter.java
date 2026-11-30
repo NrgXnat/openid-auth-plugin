@@ -154,7 +154,7 @@ public class BearerTokenAuthenticationFilter extends OncePerRequestFilter
      * and so how long a change to the account (disabled, locked, deleted, re-enabled, or its site roles)
      * can take to reach this path.
      */
-    static final Duration USER_CACHE_TTL = Duration.ofSeconds(30);
+    static final Duration USER_CACHE_TTL = Duration.ofSeconds(10);
 
     private static String resolveSessionMgmtFilterAppliedKey() {
         try {

@@ -293,10 +293,10 @@ REST path can only return **403**.
 A bearer caller resolves to the same XNAT user that a prior interactive login would create for that
 identity (both derive `auth_user` from the same `usernamePattern`).
 
-The token is validated on every request, but the XNAT user it resolves to is reused for 30 seconds,
+The token is validated on every request, but the XNAT user it resolves to is reused for 10 seconds,
 and requests that arrive together for the same identity share one lookup. A client that sends many
 requests at once, such as a viewer loading a series, therefore loads the account once rather than once
-per request. A change to the account itself can take up to those 30 seconds to reach this path: an
+per request. A change to the account itself can take up to those 10 seconds to reach this path: an
 account disabled, locked or deleted in XNAT can go on being accepted, one re-enabled can go on being
 refused, and a change to its site roles applies when it is next loaded. The authentication-success event
 and the access-log `Authentication` entry are recorded when the account is loaded, not on every request;
