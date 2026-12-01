@@ -42,6 +42,7 @@ import org.springframework.mock.web.MockHttpServletResponse;
 import org.springframework.security.authentication.AuthenticationEventPublisher;
 import org.springframework.security.authentication.AuthenticationServiceException;
 import org.springframework.security.core.Authentication;
+import org.springframework.security.core.AuthenticationException;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -443,16 +444,26 @@ public class BearerTokenAuthenticationFilterTest {
     }
 
     @Test
-    public void aFailedSaveDeniesRatherThanFallingThroughToAutoCreate() throws Exception {
+    public void aFailedSaveIsUnavailableRatherThanFallingThroughToAutoCreate() throws Exception {
+        assertFailedLinkIsUnavailableAndNotAutoCreated(new AuthenticationServiceException("boom"));
+    }
+
+    @Test
+    public void anUnloadableLinkSourceIsUnavailableRatherThanFallingThroughToAutoCreate() throws Exception {
+        assertFailedLinkIsUnavailableAndNotAutoCreated(
+                new AccountUnavailableException("could not be loaded", new IllegalStateException("database down")));
+    }
+
+    private void assertFailedLinkIsUnavailableAndNotAutoCreated(final AuthenticationException failure) throws Exception {
         lenient().when(plugin.getProperty(PROVIDER, "forceUserCreate")).thenReturn("true");
         mappingMisses();
-        when(userResolver.linkExistingIfConfigured(PROVIDER, AuthPath.BEARER, USERNAME))
-                .thenThrow(new AuthenticationServiceException("boom"));
+        when(userResolver.linkExistingIfConfigured(PROVIDER, AuthPath.BEARER, USERNAME)).thenThrow(failure);
         bearer(sign(signingKey, validClaims().build()));
 
         doFilter();
 
-        assertEquals(HttpServletResponse.SC_FORBIDDEN, response.getStatus());
+        assertEquals(HttpServletResponse.SC_SERVICE_UNAVAILABLE, response.getStatus());
+        assertNull(chain.getRequest());
         assertNull(currentAuth());
         verify(userResolver, never()).createUser(org.mockito.ArgumentMatchers.anyString(),
                 org.mockito.ArgumentMatchers.any());

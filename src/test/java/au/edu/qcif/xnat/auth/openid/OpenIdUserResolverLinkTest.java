@@ -258,6 +258,20 @@ public class OpenIdUserResolverLinkTest {
         }
     }
 
+    @Test
+    public void refusesWhenTheSourceMappingCannotBeLookedUp() {
+        when(userAuthService.getUserByNameAndAuth(USERNAME, XdatUserAuthService.OPENID, SOURCE_PROVIDER))
+                .thenThrow(new IllegalStateException("database down"));
+
+        try {
+            resolver().linkExisting(PROVIDER, USERNAME, SOURCE_PROVIDER);
+            fail("a failed lookup must refuse, not escape as an unhandled error or fall through to account creation");
+        } catch (final AccountUnavailableException expected) {
+            assertTrue(expected.getCause() instanceof IllegalStateException);
+        }
+        verify(userAuthService, never()).create(org.mockito.ArgumentMatchers.any(XdatUserAuth.class));
+    }
+
     // ---- notification runs off the authentication path ---------------------------------------------
 
     /** A resolver whose notifications run on the calling thread, so they can be observed. */

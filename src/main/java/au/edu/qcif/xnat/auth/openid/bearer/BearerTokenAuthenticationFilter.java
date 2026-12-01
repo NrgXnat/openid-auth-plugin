@@ -78,8 +78,9 @@ import static au.edu.qcif.xnat.auth.openid.etc.OpenIdAuthConstant.USERNAME_PATTE
  *   <li>Run the provider's bearer claim gates; a gate failure → <b>403</b>.</li>
  *   <li>Resolve (and optionally auto-create) the XNAT user, or reuse the one resolved for this identity
  *       within the last {@link #USER_CACHE_TTL}; a missing mapping with auto-create off, a disabled or
- *       locked account, or an unresolvable identity → <b>403</b>; a mapping that could not be looked up
- *       or a mapped account that could not be loaded → <b>503</b>.</li>
+ *       locked account, or an unresolvable identity → <b>403</b>; a mapping that could not be looked up,
+ *       a mapped account that could not be loaded, or a failed link to an existing account →
+ *       <b>503</b>.</li>
  *   <li>On success, set the {@link SecurityContextHolder} authentication and continue the chain.</li>
  * </ol>
  *
@@ -150,8 +151,8 @@ public class BearerTokenAuthenticationFilter extends OncePerRequestFilter
     private static final Pattern UNMATCHABLE_PLACEHOLDER = Pattern.compile("\\[(providerId|sub)]");
 
     /**
-     * How long a resolved XNAT user is reused for its identity, and so how long a change to the account
-     * (disabled, locked, deleted, re-enabled, or its site roles) can take to reach this path.
+     * How long a resolved XNAT user is reused for its identity, and so roughly how long a change to the
+     * account (disabled, locked, deleted, re-enabled, or its site roles) can take to reach this path.
      */
     static final Duration USER_CACHE_TTL = Duration.ofSeconds(10);
 
@@ -595,7 +596,8 @@ public class BearerTokenAuthenticationFilter extends OncePerRequestFilter
      * permissionless duplicate for the same human.</p>
      *
      * @throws Rejection with 403 when the identity has no account and none can be linked or created, or
-     *                   503 when its mapping could not be looked up or its account could not be loaded.
+     *                   503 when its mapping could not be looked up, its account could not be loaded, or
+     *                   linking it to an existing account failed.
      */
     private UserI resolveUser(final String providerId, final OpenIdConnectUserDetails user) throws Rejection {
         try {
@@ -609,13 +611,12 @@ public class BearerTokenAuthenticationFilter extends OncePerRequestFilter
             try {
                 linked = _userResolver.linkExistingIfConfigured(providerId, AuthPath.BEARER, user.getUsername());
             } catch (final AuthenticationException e) {
-                // The identity matched an eligible account but the mapping could not be saved. Deny rather
-                // than falling through to auto-creation: a link that should have succeeded must not
-                // silently become a duplicate account for someone who already has one.
+                // Linking failed on XNAT's side, not as an access decision, so answer 503. Don't fall
+                // through to auto-creation, which could give someone who already has an account a second one.
                 log.warn("Failed to link '{}' on provider '{}' to an existing XNAT account",
                         user.getUsername(), providerId, e);
-                throw new Rejection(HttpServletResponse.SC_FORBIDDEN,
-                                    "could not link this identity to an existing XNAT account");
+                throw new Rejection(HttpServletResponse.SC_SERVICE_UNAVAILABLE,
+                                    "could not link this identity to an existing XNAT account; try again");
             }
             if (linked != null) {
                 return linked;

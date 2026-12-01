@@ -128,7 +128,8 @@ public class OpenIdUserResolver {
      *
      * @return the linked XNAT user, or {@code null} when linking is off, unconfigured, or matched nothing.
      *
-     * @throws AuthenticationException if an eligible account was found but the mapping could not be saved.
+     * @throws AuthenticationException if the source mapping or its account could not be read, or the new
+     *                                 mapping could not be saved.
      */
     public UserI linkExistingIfConfigured(final String providerId, final AuthPath path, final String username)
             throws AuthenticationException {
@@ -204,11 +205,17 @@ public class OpenIdUserResolver {
      *
      * @return the linked XNAT user, or {@code null} if no eligible account could be linked.
      *
+     * @throws AccountUnavailableException if the source mapping or its account could not be read.
      * @throws AuthenticationException if an eligible account was found but the mapping could not be saved.
      */
     public UserI linkExisting(final String providerId, final String username, final String sourceProvider)
             throws AuthenticationException {
-        final XdatUserAuth source = findLinkSource(username, sourceProvider);
+        final XdatUserAuth source;
+        try {
+            source = findLinkSource(username, sourceProvider);
+        } catch (final RuntimeException e) {
+            throw new AccountUnavailableException("Could not look up the XNAT account mapping to link this identity to", e);
+        }
         if (source == null) {
             log.info("No '{}' mapping is keyed on '{}', so provider '{}' has nothing to link to.",
                      sourceProvider, username, providerId);
