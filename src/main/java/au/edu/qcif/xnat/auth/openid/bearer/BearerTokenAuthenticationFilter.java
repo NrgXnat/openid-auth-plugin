@@ -571,9 +571,9 @@ public class BearerTokenAuthenticationFilter extends OncePerRequestFilter
             return _users.get(Map.entry(providerId, user.getUsername()), () -> {
                 loaded.set(true);
                 final UserI resolved = resolveUser(providerId, user);
-                // Every request's token reads the authorities, and XNAT's role checks read the role
-                // names. XDATUser fills each into a plain HashSet on first use, so they are filled here,
-                // before the user is shared.
+                // Every request's token reads the authorities, and XDATUser's role and feature checks
+                // read the role names. XDATUser fills each into a plain HashSet on first use, so they are
+                // filled here, before the user is shared.
                 resolved.getAuthorities();
                 if (resolved instanceof XDATUser xdatUser) {
                     xdatUser.getRoleNames();

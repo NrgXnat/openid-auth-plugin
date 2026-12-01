@@ -442,7 +442,7 @@ public class OpenIdUserResolver {
      *
      * @param candidate The proposed username to sanitize.
      * @return The sanitized username.
-     * @throws IllegalArgumentException If the candidate username can't be sanitized to a valid username, e.g. too long or doesn't start with a letter.
+     * @throws AuthenticationServiceException If the candidate username can't be sanitized to a valid username, e.g. too long or doesn't start with a letter.
      */
     // TODO: This is here to provide compatibility with older versions of XNAT, but eventually should use XNAT's version of this method.
     private static String sanitizeUsername(final String candidate) {
