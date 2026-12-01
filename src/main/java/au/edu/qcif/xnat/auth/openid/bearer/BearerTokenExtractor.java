@@ -8,13 +8,8 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * Pulls the raw JWT out of an {@code Authorization: Bearer <jwt>} request header.
- *
- * <p>The {@code Bearer} scheme is matched case-insensitively (per RFC 6750/7235 the scheme is
- * case-insensitive), may be separated from the token by any mix of spaces and tabs, and the token
- * is trimmed. Any other scheme, a missing/blank header, or a {@code Bearer} header with no token
- * returns {@link Optional#empty()} so the bearer filter can leave the request untouched and let
- * other authentication mechanisms handle it.</p>
+ * Pulls the raw JWT out of an {@code Authorization: Bearer <jwt>} request header, or returns
+ * {@link Optional#empty()} when the request carries no bearer token.
  */
 final class BearerTokenExtractor {
 
