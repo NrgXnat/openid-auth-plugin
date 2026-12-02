@@ -5,6 +5,8 @@ Adds OpenID Connect (OIDC) authentication support to XNAT.
 ## <a name="2.0.0"></a>OpenID Authentication Plugin Version 2.0.x Release Notes
 **BREAKING CHANGE:** 2.0.0 validates the ID token at login for every provider that has both `issuer` and `jwksUri` set. Before upgrading, check that each such provider signs its ID tokens with `RS256`, `RS384` or `RS512` and that their `iss` exactly matches the configured `issuer`, or logins through it will fail. If a provider's ID tokens carry a different `iss` from its access tokens, as Microsoft Entra's do when it issues v1 access tokens, set `openid.<providerId>.idToken.issuer` to the ID tokens' value. To keep the previous behaviour for a provider, set `openid.<providerId>.idToken.validate.enabled=false`.
 
+2.0.0 is built against XNAT 1.10.1, as 1.6.0 was, so upgrading from 1.6.0 does not require upgrading XNAT.
+
 ### <a name="2.0.0"></a>Version 2.0.0
 
 #### 2.0.0 - New Features

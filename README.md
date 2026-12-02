@@ -2,7 +2,16 @@
 
 ## Pre-requisities
 
-This plugin is for use with XNAT 1.7.5.x+ releases.
+Each release is built against the XNAT version below. Versions 1.5.0 and later are compiled for Java 21 and
+need XNAT 1.10.
+
+| Plugin | Built against XNAT |
+|--------|--------------------|
+| 2.0.x  | 1.10.1             |
+| 1.6.x  | 1.10.1             |
+| 1.5.x  | 1.10.0             |
+| 1.4.x  | 1.9.2              |
+| 1.3.x  | 1.8.7              |
 
 There are 2 ways to deploy XNAT-Web:
 
@@ -23,13 +32,13 @@ needs at runtime.
     * Releases: [`libs-release/au/edu/qcif/xnat/openid/openid-auth-plugin`](https://nrgxnat.jfrog.io/nrgxnat/libs-release/au/edu/qcif/xnat/openid/openid-auth-plugin/)
     * Snapshots: [`libs-snapshot/au/edu/qcif/xnat/openid/openid-auth-plugin`](https://nrgxnat.jfrog.io/nrgxnat/libs-snapshot/au/edu/qcif/xnat/openid/openid-auth-plugin/)
 
-   For example, to fetch the 1.5.0 release:
+   For example, to fetch the 2.0.0 release:
 
-   `curl -LO https://nrgxnat.jfrog.io/nrgxnat/libs-release/au/edu/qcif/xnat/openid/openid-auth-plugin/1.5.0/openid-auth-plugin-1.5.0-xpl.jar`
+   `curl -LO https://nrgxnat.jfrog.io/nrgxnat/libs-release/au/edu/qcif/xnat/openid/openid-auth-plugin/2.0.0/openid-auth-plugin-2.0.0-xpl.jar`
 
 1. Copy the plugin jar to your plugins folder:
 
-   `cp openid-auth-plugin-1.5.0-xpl.jar /data/xnat/home/plugins`
+   `cp openid-auth-plugin-2.0.0-xpl.jar /data/xnat/home/plugins`
 
 ### 2. Build the code and generate the JAR
 
@@ -46,7 +55,7 @@ To build the XNAT OpenID authentication provider plugin:
    `gradlew.bat clean xnatPluginJar`
 
    This builds the plugin jar as **build/libs/openid-auth-plugin-_&lt;version&gt;_-xpl.jar**, where the version
-   comes from `build.gradle` (`1.6.0-SNAPSHOT` at the time of writing).
+   comes from `build.gradle`.
 
 1. Optionally run the tests:
 
@@ -54,7 +63,7 @@ To build the XNAT OpenID authentication provider plugin:
 
 1. Copy the plugin jar to your plugins folder:
 
-   `cp build/libs/openid-auth-plugin-1.6.0-SNAPSHOT-xpl.jar /data/xnat/home/plugins`
+   `cp build/libs/openid-auth-plugin-*-xpl.jar /data/xnat/home/plugins`
 
 ## Configuring and Testing
 
