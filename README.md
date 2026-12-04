@@ -13,8 +13,6 @@ need XNAT 1.10.
 | 1.4.x  | 1.9.2              |
 | 1.3.x  | 1.8.7              |
 
-There are 2 ways to deploy XNAT-Web:
-
 ## Deploying this plugin
 
 When you have deployed the specific version of XNAT Web, you will need to deploy this XNAT plugin. For more information, please [XNAT documentation on how to deploy plugins.](https://wiki.xnat.org/documentation/xnat-administration/deploying-plugins-in-xnat)
