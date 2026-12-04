@@ -9,7 +9,7 @@ on:
   workflow_dispatch:
     inputs:
       rc_branch:
-        description: 'RC branch to promote (e.g. releases/1.6.0-rc)'
+        description: 'RC branch to promote (e.g. releases/X.Y.Z-rc)'
         type: string
         required: true
       target_main:

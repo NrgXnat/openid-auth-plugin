@@ -9,7 +9,7 @@ on:
     branches:
       - main
       - develop
-      - 'releases/*'   # RC / release branches, e.g. releases/1.6.0-rc
+      - 'releases/*'   # RC / release branches, e.g. releases/X.Y.Z-rc
   workflow_dispatch:
     inputs:
       publish_jfrog:

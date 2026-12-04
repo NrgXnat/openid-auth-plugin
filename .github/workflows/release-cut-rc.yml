@@ -9,7 +9,7 @@ on:
   workflow_dispatch:
     inputs:
       next_dev_version:
-        description: 'Next dev SNAPSHOT version (e.g. 1.7.0-SNAPSHOT)'
+        description: 'Next dev SNAPSHOT version (e.g. X.Y.Z-SNAPSHOT)'
         type: string
         required: true
       source_branch:
