@@ -23,7 +23,7 @@ plugins {
 }
 
 group = "au.edu.qcif.xnat.openid"
-version "2.0.0-RC-SNAPSHOT"
+version "2.0.0"
 description = "XNAT OpenID Authentication Provider"
 
 repositories {
