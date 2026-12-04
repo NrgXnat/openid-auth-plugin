@@ -67,4 +67,44 @@ public class BearerTokenExtractorTest {
     public void presentForLowercaseSchemeWithExtraSpacing() {
         assertTrue(extractor.extract(withAuthorization("bearer   token123")).isPresent());
     }
+
+    @Test
+    public void extractsTokenAfterTabSeparator() {
+        assertEquals(Optional.of("abc.def.ghi"), extractor.extract(withAuthorization("Bearer\tabc.def.ghi")));
+    }
+
+    @Test
+    public void extractsTokenAfterMultipleSpaces() {
+        assertEquals(Optional.of("abc.def.ghi"), extractor.extract(withAuthorization("Bearer  abc.def.ghi")));
+    }
+
+    @Test
+    public void extractsTokenAfterMixedSpacesAndTabs() {
+        assertEquals(Optional.of("abc.def.ghi"), extractor.extract(withAuthorization("Bearer \t \tabc.def.ghi\t ")));
+    }
+
+    @Test
+    public void mixedCaseSchemeIsRecognized() {
+        assertEquals(Optional.of("abc.def.ghi"), extractor.extract(withAuthorization("BeArEr abc.def.ghi")));
+        assertEquals(Optional.of("abc.def.ghi"), extractor.extract(withAuthorization("BEARER\tabc.def.ghi")));
+    }
+
+    @Test
+    public void emptyWhenSchemeHasNoToken() {
+        assertFalse(extractor.extract(withAuthorization("Bearer")).isPresent());
+        assertFalse(extractor.extract(withAuthorization("Bearer\t")).isPresent());
+        assertFalse(extractor.extract(withAuthorization("Bearer \t\t ")).isPresent());
+    }
+
+    @Test
+    public void emptyWhenSchemeRunsIntoToken() {
+        assertFalse(extractor.extract(withAuthorization("Bearerabc.def.ghi")).isPresent());
+    }
+
+    @Test
+    public void emptyForOtherSchemes() {
+        assertFalse(extractor.extract(withAuthorization("Basic\tdXNlcjpwYXNz")).isPresent());
+        assertFalse(extractor.extract(withAuthorization("basic  dXNlcjpwYXNz")).isPresent());
+        assertFalse(extractor.extract(withAuthorization("Digest username=\"user\", realm=\"xnat\"")).isPresent());
+    }
 }

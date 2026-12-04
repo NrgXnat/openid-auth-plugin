@@ -10,6 +10,7 @@ import org.nrg.xdat.XDAT;
 import org.nrg.xdat.entities.XdatUserAuth;
 import org.nrg.xdat.exceptions.UsernameAuthMappingNotFoundException;
 import org.nrg.xdat.security.helpers.Users;
+import org.nrg.xdat.security.user.exceptions.UserInitException;
 import org.nrg.xdat.security.user.exceptions.UserNotFoundException;
 import org.nrg.xdat.services.XdatUserAuthService;
 import org.nrg.xdat.turbine.utils.AdminUtils;
@@ -67,11 +68,52 @@ public class OpenIdUserResolver {
     }
 
     /**
+     * Looks up the mapping, then loads its account once the lookup's transaction has ended.
+     * {@code XdatUserAuthService.getUserDetailsByNameAndAuth} does both in one transaction, so each load
+     * holds a pooled connection while XFT takes another, and enough concurrent loads exhaust the pool. It
+     * also reports an account that failed to load as a missing mapping.
+     *
      * @return the existing XNAT user for this OpenID mapping.
-     * @throws UsernameAuthMappingNotFoundException if no mapping exists for {@code (username, OPENID, providerId)}.
+     * @throws UsernameAuthMappingNotFoundException if no mapping exists for {@code (username, OPENID, providerId)},
+     *                                              or the account it names no longer exists.
+     * @throws AccountUnavailableException if the mapping could not be looked up or its account could not be loaded.
      */
     public UserI resolveExisting(final String username, final String providerId) throws UsernameAuthMappingNotFoundException {
-        return _userAuthService.getUserDetailsByNameAndAuth(username, XdatUserAuthService.OPENID, providerId);
+        final XdatUserAuth mapping;
+        try {
+            mapping = _userAuthService.getUserByNameAndAuth(username, XdatUserAuthService.OPENID, providerId);
+        } catch (final RuntimeException e) {
+            throw new AccountUnavailableException("Could not look up the XNAT account mapping for this identity", e);
+        }
+        if (mapping == null) {
+            throw new UsernameAuthMappingNotFoundException(username, XdatUserAuthService.OPENID, providerId, null, null, null);
+        }
+        final UserI user = loadAccount(mapping.getXdatUsername());
+        if (user == null) {
+            // XNAT treats a mapping whose account has been removed as no mapping, so the account can be made again.
+            log.warn("The mapping for '{}' on provider '{}' names XNAT account '{}', which no longer exists.",
+                     username, providerId, mapping.getXdatUsername());
+            throw new UsernameAuthMappingNotFoundException(username, XdatUserAuthService.OPENID, providerId, null, null, null);
+        }
+        user.setAuthorization(new XdatUserAuth(mapping));
+        return user;
+    }
+
+    /**
+     * Loads the XNAT account a mapping names, outside any transaction.
+     *
+     * @return the account, or {@code null} if it no longer exists.
+     * @throws AccountUnavailableException if the account exists but could not be loaded.
+     */
+    private static UserI loadAccount(final String xdatUsername) throws AccountUnavailableException {
+        try {
+            return Users.getUser(xdatUsername);
+        } catch (final UserNotFoundException gone) {
+            return null;
+        } catch (final UserInitException | RuntimeException e) {
+            log.error("XNAT account '{}' could not be loaded", xdatUsername, e);
+            throw new AccountUnavailableException("Could not load the XNAT account for this identity", e);
+        }
     }
 
     /**
@@ -86,7 +128,8 @@ public class OpenIdUserResolver {
      *
      * @return the linked XNAT user, or {@code null} when linking is off, unconfigured, or matched nothing.
      *
-     * @throws AuthenticationException if an eligible account was found but the mapping could not be saved.
+     * @throws AuthenticationException if the source mapping or its account could not be read, or the new
+     *                                 mapping could not be saved.
      */
     public UserI linkExistingIfConfigured(final String providerId, final AuthPath path, final String username)
             throws AuthenticationException {
@@ -162,11 +205,17 @@ public class OpenIdUserResolver {
      *
      * @return the linked XNAT user, or {@code null} if no eligible account could be linked.
      *
+     * @throws AccountUnavailableException if the source mapping or its account could not be read.
      * @throws AuthenticationException if an eligible account was found but the mapping could not be saved.
      */
     public UserI linkExisting(final String providerId, final String username, final String sourceProvider)
             throws AuthenticationException {
-        final XdatUserAuth source = findLinkSource(username, sourceProvider);
+        final XdatUserAuth source;
+        try {
+            source = findLinkSource(username, sourceProvider);
+        } catch (final RuntimeException e) {
+            throw new AccountUnavailableException("Could not look up the XNAT account mapping to link this identity to", e);
+        }
         if (source == null) {
             log.info("No '{}' mapping is keyed on '{}', so provider '{}' has nothing to link to.",
                      sourceProvider, username, providerId);
@@ -178,23 +227,17 @@ public class OpenIdUserResolver {
             return null;
         }
 
-        final UserI existing;
-        try {
-            existing = Users.getUser(xdatUsername);
-        } catch (final UserNotFoundException absent) {
+        // An account that exists but could not be loaded is not "nothing to link to": returning null would
+        // let the caller fall through to forceUserCreate, which -- when the source mapping names a different
+        // login than this provider resolves to -- provisions a second, permissionless account for someone
+        // who already has one, and writes a permanent mapping to it. loadAccount's exception refuses instead.
+        final UserI existing = loadAccount(xdatUsername);
+        if (existing == null) {
             // A stale mapping naming an account that has since been removed. There is genuinely nothing to
             // link to, so the caller may go on to create an account or deny, as it is configured to.
             log.warn("The '{}' mapping names XNAT account '{}', which no longer exists; not linking.",
                      sourceProvider, xdatUsername);
             return null;
-        } catch (final Exception e) {
-            // The account exists but could not be loaded. That is not "nothing to link to": returning null
-            // here lets the caller fall through to forceUserCreate, which -- when the source mapping names
-            // a different login than this provider resolves to -- provisions a second, permissionless
-            // account for someone who already has one, and writes a permanent mapping to it. Refuse.
-            log.error("The '{}' mapping names XNAT account '{}', which could not be loaded; refusing rather "
-                            + "than falling through to account creation.", sourceProvider, xdatUsername, e);
-            throw new AuthenticationServiceException("Could not load the XNAT account this identity links to");
         }
         XdatUserAuth link = new XdatUserAuth(username, XdatUserAuthService.OPENID, providerId);
         link.setXdatUsername(xdatUsername);
@@ -399,7 +442,7 @@ public class OpenIdUserResolver {
      *
      * @param candidate The proposed username to sanitize.
      * @return The sanitized username.
-     * @throws IllegalArgumentException If the candidate username can't be sanitized to a valid username, e.g. too long or doesn't start with a letter.
+     * @throws AuthenticationServiceException If the candidate username can't be sanitized to a valid username, e.g. too long or doesn't start with a letter.
      */
     // TODO: This is here to provide compatibility with older versions of XNAT, but eventually should use XNAT's version of this method.
     private static String sanitizeUsername(final String candidate) {
