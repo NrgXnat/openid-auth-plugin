@@ -223,14 +223,10 @@ then check that a token was issued for the server it is about to send it to, and
 doesn't tell one XNAT from another, so a tool can't make that check. The gate compares strings
 exactly, so write the provider's audience and this value the same way.
 
-* **Keycloak:**
-  * Add an audience mapper to the desktop tools' client scope. Set its **Included Custom Audience**
-    to XNAT's URL, and set this property to the same URL.
-  * ID tokens still carry the client ID as `aud`. If you turn on `idToken.audCheck`, set
-    `openid.providerId.idToken.audCheck.acceptedAudiences` to the client ID.
-  * Keycloak's token exchange can only target a client ID. If other services get XNAT tokens that
-    way, add a second audience mapper for the client ID to the same scope, and add the client ID to
-    this property.
+* **Keycloak:** add an audience mapper to the desktop tools' client scope and set its
+  **Included Custom Audience** to XNAT's URL. Set this property to the same URL. ID tokens still
+  carry the client ID as `aud`, so if you turn on `idToken.audCheck`, set
+  `openid.providerId.idToken.audCheck.acceptedAudiences` to the client ID.
 * **Microsoft Entra ID:** a v2 access token's `aud` is the API application's client ID, so use that.
 * **Google:** the plugin can check Google's ID tokens but not its access tokens, which aren't JWTs.
   An ID token's `aud` is your OAuth client ID, so use that.
