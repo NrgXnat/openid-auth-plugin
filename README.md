@@ -216,21 +216,26 @@ Comma-delimited list of accepted audiences. The audience gate passes if the toke
 contains at least one of these (a membership test). Recommended posture is a single audience; listing
 more than one widens the trust boundary.
 
-Where the provider lets you choose the audience, use the URL users open XNAT at: the discovery
-document's `resource`, normally `siteUrl`, with no trailing slash. A desktop tool can then check that
-a token was issued for the server it is about to send it to, and refuse one whose `aud` names a
-different URL. A name such as `XNAT` or a client ID still passes this gate, but it doesn't tell one
-XNAT from another, so a tool can't make that check. The gate compares strings exactly, so write the
-provider's audience and this value the same way.
+Where the provider lets you choose the audience, set it to XNAT's own URL, the value the discovery
+document publishes as `resource` (normally `siteUrl`), with no trailing slash. A desktop tool can
+then check that a token was issued for the server it is about to send it to, and refuse one whose
+`aud` names a different URL. A name such as `XNAT` or a client ID still passes this gate, but it
+doesn't tell one XNAT from another, so a tool can't make that check. The gate compares strings
+exactly, so write the provider's audience and this value the same way.
 
-* **Keycloak:** add an audience mapper whose custom audience is the XNAT URL to the client scope the
-  tools use. The ID token's `aud` is still the client ID, so if `idToken.audCheck` is enabled, set
-  `openid.providerId.idToken.audCheck.acceptedAudiences` to the client ID. Keycloak's token exchange
-  accepts only a client ID as `audience`, so a token exchanged for XNAT carries the client ID alone;
-  if services call XNAT that way, keep the client ID in the mapper's scope and in this list too.
-* **Microsoft Entra ID (v2 access tokens) and Google:** `aud` is always a client ID, so use that.
-* **More than one URL:** if users open XNAT at more than one URL, a URL audience matches only one of
-  them, and a tool that checks `aud` refuses the token at the others.
+* **Keycloak:**
+  * Add an audience mapper to the desktop tools' client scope. Set its **Included Custom Audience**
+    to XNAT's URL, and set this property to the same URL.
+  * ID tokens still carry the client ID as `aud`. If you turn on `idToken.audCheck`, set
+    `openid.providerId.idToken.audCheck.acceptedAudiences` to the client ID.
+  * Keycloak's token exchange can only target a client ID. If other services get XNAT tokens that
+    way, add a second audience mapper for the client ID to the same scope, and add the client ID to
+    this property.
+* **Microsoft Entra ID:** a v2 access token's `aud` is the API application's client ID, so use that.
+* **Google:** the plugin can check Google's ID tokens but not its access tokens, which aren't JWTs.
+  An ID token's `aud` is your OAuth client ID, so use that.
+* **More than one URL:** if XNAT is reachable at more than one URL, a URL audience matches only one
+  of them, and a tool that checks `aud` refuses the token at the others.
 
 #### openid.`providerId`.roleCheck.rolePath
 
