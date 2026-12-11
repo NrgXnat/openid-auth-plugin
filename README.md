@@ -216,6 +216,23 @@ Comma-delimited list of accepted audiences. The audience gate passes if the toke
 contains at least one of these (a membership test). Recommended posture is a single audience; listing
 more than one widens the trust boundary.
 
+Where the provider lets you choose the audience, set it to XNAT's own URL, the value the discovery
+document publishes as `resource` (normally `siteUrl`), with no trailing slash. A desktop tool can
+then check that a token was issued for the server it is about to send it to, and refuse one whose
+`aud` names a different URL. A name such as `XNAT` or a client ID still passes this gate, but it
+doesn't tell one XNAT from another, so a tool can't make that check. The gate compares strings
+exactly, so write the provider's audience and this value the same way.
+
+* **Keycloak:** add an audience mapper to the desktop tools' client scope and set its
+  **Included Custom Audience** to XNAT's URL. Set this property to the same URL. ID tokens still
+  carry the client ID as `aud`, so if you turn on `idToken.audCheck`, set
+  `openid.providerId.idToken.audCheck.acceptedAudiences` to the client ID.
+* **Microsoft Entra ID:** a v2 access token's `aud` is the API application's client ID, so use that.
+* **Google:** the plugin can check Google's ID tokens but not its access tokens, which aren't JWTs.
+  An ID token's `aud` is your OAuth client ID, so use that.
+* **More than one URL:** if XNAT is reachable at more than one URL, a URL audience matches only one
+  of them, and a tool that checks `aud` refuses the token at the others.
+
 #### openid.`providerId`.roleCheck.rolePath
 
 Dot-delimited path to the roles claim, e.g. `resource_access.xnat.roles` (Keycloak). The role gate
@@ -317,7 +334,8 @@ treats it.
 > confinement boundary that stops a token minted for another client from being replayed against XNAT,
 > so `openid.providerId.bearer.audCheck.enabled` **defaults to `true`** (the interactive path stays
 > off by default). You must configure `openid.providerId.audCheck.acceptedAudiences` to the
-> audience(s) XNAT should accept — **until you do, every bearer token is rejected with 403**
+> audience(s) XNAT should accept, preferably the XNAT URL (see `acceptedAudiences` above) —
+> **until you do, every bearer token is rejected with 403**
 > (fail-closed; a startup warning is logged). To turn the check off (not recommended), set
 > `openid.providerId.bearer.audCheck.enabled=false`.
 
@@ -429,6 +447,9 @@ set. If XNAT runs under a context path such as `/xnat`, RFC 9728 puts the docume
 `https://host/.well-known/oauth-protected-resource/xnat`, outside the webapp: the proxy in front of
 XNAT has to route that path to `/xnat/.well-known/oauth-protected-resource/xnat`, which the plugin
 answers.
+
+A tool that checks the token's `aud` compares it with `resource`, so an audience that names XNAT by
+URL has to be this same URL (see `openid.providerId.audCheck.acceptedAudiences`).
 
 **Extension fields.** RFC 9728 has no field for a client ID, so the document adds three, which
 clients that don't know them ignore:
